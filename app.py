@@ -155,6 +155,19 @@ def gerar_excel_bytes(df_base, ano_referencia, indice_anual_pct):
     df_uf_export["ano_referencia"] = ano_referencia
     df_uf_export["indice_anual_pct"] = indice_anual_pct
 
+    # Normaliza casas decimais para facilitar uso em Excel/BI.
+    for col in ["pea_total_indexado", "populacao_indexada", "pib_per_capita_indexado"]:
+        df_mun_export[col] = pd.to_numeric(df_mun_export[col], errors="coerce").round(0)
+    df_mun_export["indice_poder_compra_proxy_0_100"] = pd.to_numeric(
+        df_mun_export["indice_poder_compra_proxy_0_100"], errors="coerce"
+    ).round(2)
+
+    for col in ["populacao_total", "pib_per_capita_ponderado_indexado"]:
+        df_uf_export[col] = pd.to_numeric(df_uf_export[col], errors="coerce").round(0)
+    df_uf_export["indice_poder_compra_proxy_uf_0_100"] = pd.to_numeric(
+        df_uf_export["indice_poder_compra_proxy_uf_0_100"], errors="coerce"
+    ).round(2)
+
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
         df_mun_export.to_excel(writer, sheet_name="Municipios", index=False)
@@ -344,6 +357,7 @@ with tab_tabela:
         "Índice Poder de Compra Proxy (0-100)",
     ]
 
+    # Tabela já normalizada para não exibir muitas casas decimais.
     st.dataframe(
         df_exibir.style.format(
             {
@@ -357,7 +371,7 @@ with tab_tabela:
         height=500,
     )
 
-    csv = df_filtrado[
+    df_csv = df_filtrado[
         [
             "cod_municipio",
             "municipio",
@@ -368,7 +382,14 @@ with tab_tabela:
             "pib_per_capita",
             "indice_poder_compra_proxy",
         ]
-    ].to_csv(index=False)
+    ].copy()
+    df_csv["pea_total"] = pd.to_numeric(df_csv["pea_total"], errors="coerce").round(0)
+    df_csv["populacao"] = pd.to_numeric(df_csv["populacao"], errors="coerce").round(0)
+    df_csv["pib_per_capita"] = pd.to_numeric(df_csv["pib_per_capita"], errors="coerce").round(0)
+    df_csv["indice_poder_compra_proxy"] = pd.to_numeric(
+        df_csv["indice_poder_compra_proxy"], errors="coerce"
+    ).round(2)
+    csv = df_csv.to_csv(index=False)
     st.download_button(
         "Baixar CSV filtrado",
         csv,
